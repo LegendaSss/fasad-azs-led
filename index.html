@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>АЗС «ТЭС Маркет» · 3D / 2D Визуализация LED-экранов</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #050811;
+      --bg-grad-1: #0b1326;
+      --bg-grad-2: #04070f;
+      --glass: rgba(15, 23, 42, 0.78);
+      --glass-hi: rgba(24, 36, 62, 0.90);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(96, 165, 250, 0.45);
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-glow: rgba(59, 130, 246, 0.35);
+      --accent: #8b5cf6;
+      --emerald: #10b981;
+      --rose: #ef4444;
+      --amber: #f59e0b;
+      --cyan: #06b6d4;
+      --grid: rgba(148, 163, 184, 0.055);
+      --shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.75);
+    }
+    [data-theme="light"] {
+      --bg: #eef2f7;
+      --bg-grad-1: #f8fafc;
+      --bg-grad-2: #e2e8f0;
+      --glass: rgba(255, 255, 255, 0.84);
+      --glass-hi: rgba(255, 255, 255, 0.96);
+      --border: rgba(15, 23, 42, 0.12);
+      --border-hi: rgba(37, 99, 235, 0.45);
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-glow: rgba(37, 99, 235, 0.25);
+      --accent: #7c3aed;
+      --emerald: #059669;
+      --rose: #dc2626;
+      --amber: #d97706;
+      --cyan: #0284c7;
+      --grid: rgba(15, 23, 42, 0.05);
+      --shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, var(--bg-grad-1), var(--bg-grad-2));
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, Menlo, monospace; }
+
+    /* Fullscreen Architectural Viewport */
+    .stage-wrap {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    canvas#main-cv {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#main-cv:active { cursor: grabbing; }
+
+    /* Floating Glass Top Navigation */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .glass-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .brand-chip {
+      padding: 6px 12px 6px 8px;
+      gap: 10px;
+    }
+    .logo-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: -0.3px;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+    .brand-txt { line-height: 1.2; }
+    .brand-txt b { font-size: 13px; display: block; letter-spacing: -0.2px; }
+    .brand-txt span { font-size: 10.5px; color: var(--muted); }
+
+    .seg-btn {
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: var(--fg); background: rgba(148, 163, 184, 0.1); }
+    .seg-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--fg);
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: rgba(148, 163, 184, 0.14); }
+
+    /* Compact Floating Legend (Top-Left under header) */
+    .legend-card {
+      position: fixed;
+      top: 74px;
+      left: 16px;
+      z-index: 20;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-width: 245px;
+    }
+    .leg-row { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .leg-row strong { color: var(--fg); font-weight: 600; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    /* Floating Synchronized 2D Mini-Map (Top-Right, only in 3D Wall mode) */
+    .minimap-card {
+      position: fixed;
+      top: 74px;
+      right: 16px;
+      z-index: 20;
+      width: 310px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .minimap-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+    canvas#mini-2d {
+      display: block;
+      width: 100%;
+      height: 142px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .mini-sel {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .mini-sel strong { color: var(--fg); }
+
+    /* Floating Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: min(1040px, calc(100vw - 32px));
+      padding: 11px 16px;
+      border-radius: 16px;
+      background: var(--glass-hi);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dock-slider-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 185px;
+      flex: 1;
+    }
+    .dock-slider-box label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+    .dock-slider-box label b { color: var(--fg); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+    .chip-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip-btn:hover { border-color: var(--border-hi); background: rgba(59, 130, 246, 0.14); }
+    .chip-btn.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* Hover Tooltip */
+    .tooltip {
+      position: fixed;
+      z-index: 40;
+      pointer-events: none;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--glass-hi);
+      border: 1px solid var(--border-hi);
+      box-shadow: var(--shadow);
+      font-size: 12px;
+      color: var(--fg);
+      opacity: 0;
+      transition: opacity 0.12s;
+      max-width: 320px;
+    }
+    .tooltip.show { opacity: 1; }
+
+    @media (max-width: 900px) {
+      .legend-card { display: none; }
+      .minimap-card { width: 220px; top: 126px; }
+      canvas#mini-2d { height: 105px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <canvas id="main-cv"></canvas>
+  </div>
+
+  <!-- Minimalist Premium Top Bar -->
+  <div class="top-bar">
+    <div class="glass-pill brand-chip">
+      <div class="logo-dot">LED</div>
+      <div class="brand-txt">
+        <b>АЗС «ТЭС Маркет» · 7947/ГЕП</b>
+        <span id="sub-status">Экран 8640×2880 · Ниша 8840×3080 · 18 закладных ЗД-1</span>
+      </div>
+    </div>
+
+    <div class="glass-pill">
+      <button class="seg-btn active" id="f-17" onclick="setFacade('17')">Входная группа · 8,64 м</button>
+      <button class="seg-btn" id="f-AE" onclick="setFacade('AE')">Боковой А–Е · 10,56 м</button>
+    </div>
+
+    <div class="glass-pill">
+      <button class="seg-btn active" id="v-wall3d" onclick="setView('wall3d')">3D Вся стена</button>
+      <button class="seg-btn" id="v-node3d" onclick="setView('node3d')">3D Узел крупно</button>
+      <button class="seg-btn" id="v-cad2d" onclick="setView('cad2d')">2D Чертёж</button>
+      <button class="icon-btn" id="btn-theme" onclick="toggleTheme()" title="Сменить тему">☀️</button>
+    </div>
+  </div>
+
+  <!-- Clean Color Legend -->
+  <div class="legend-card" id="legend-card">
+    <div class="leg-row"><span class="swatch" style="background:#94a3b8;"></span><strong>Колонны К-1</strong> 200×200×5 + балка 20Б2</div>
+    <div class="leg-row"><span class="swatch" style="background:#38bdf8;"></span><strong>Ферма фриза</strong> +3.400 (100×100×4)</div>
+    <div class="leg-row"><span class="swatch" style="background:#10b981;"></span><strong>Внутр. стойки</strong> + подкосы к 30П</div>
+    <div class="leg-row"><span class="swatch" style="background:#ef4444;"></span><strong>Закладные ЗД-1</strong> 100×100×5 (60 мм)</div>
+    <div class="leg-row"><span class="swatch" style="background:#f59e0b;"></span><strong>Сэндвич 150 мм</strong> + связь С-1</div>
+    <div class="leg-row"><span class="swatch" style="background:#3b82f6;"></span><strong>Столбы рамы</strong> 100×100×4 + щёки</div>
+    <div class="leg-row"><span class="swatch" style="background:#2dd4bf;"></span><strong>Швеллер 14П</strong> (4 ряда) + уголок</div>
+    <div class="leg-row"><span class="swatch" style="background:#8b5cf6;"></span><strong>Кабинеты 960×960</strong> (зазор +100 мм)</div>
+  </div>
+
+  <!-- Synchronized 2D Anchor Selector Mini-Map -->
+  <div class="minimap-card" id="minimap-card">
+    <div class="minimap-hdr">
+      <span>2D-Точки закладных</span>
+      <span class="mono" id="mm-count" style="color:var(--rose);">18 шт.</span>
+    </div>
+    <canvas id="mini-2d"></canvas>
+    <div class="mini-sel" id="mm-sel"></div>
+  </div>
+
+  <!-- Context-Sensitive Floating Bottom Dock -->
+  <div class="bottom-dock" id="dock-wall3d">
+    <div class="dock-group">
+      <button class="chip-btn on" id="btn-play" onclick="togglePlay()">▶ Сборка 1→7</button>
+      <button class="chip-btn" id="btn-cut" onclick="setStep(8)">Разрез слоёв</button>
+      <button class="chip-btn on" id="btn-led" onclick="toggleLedGlow()">💡 Экран вкл</button>
+    </div>
+
+    <div class="dock-slider-box">
+      <label><span>Этап монтажа</span><b class="mono" id="lbl-step">Разрез (все слои)</b></label>
+      <input type="range" id="rng-step" min="1" max="8" value="8" oninput="setStep(parseInt(this.value,10))" />
+    </div>
+
+    <div class="dock-slider-box" style="max-width: 195px;">
+      <label><span>Сэндвич 150 мм</span><b class="mono" id="lbl-sand">35%</b></label>
+      <input type="range" id="rng-sand" min="0" max="95" step="5" value="35" oninput="updateSand()" />
+    </div>
+
+    <div class="dock-group">
+      <button class="chip-btn" onclick="flyCam(-0.48, 0.24, 1.0)">Снаружи</button>
+      <button class="chip-btn" onclick="flyCam(2.58, 0.22, 1.05)">Изнутри</button>
+      <button class="chip-btn" onclick="flyCam(-1.55, 0.08, 1.15)">Сбоку</button>
+      <button class="chip-btn" onclick="flyCam(0.0, 1.35, 0.95)">Сверху</button>
+    </div>
+  </div>
+
+  <!-- Dock for 3D Node Close-Up -->
+  <div class="bottom-dock" id="dock-node3d" style="display:none;">
+    <div class="dock-slider-box" style="max-width: 360px;">
+      <label><span>Разнести узел по слоям (Exploded 3D)</span><b class="mono" id="lbl-exp">25%</b></label>
+      <input type="range" id="rng-exp" min="0" max="100" value="25" oninput="updateExplode()" />
+    </div>
+    <div class="dock-group">
+      <button class="chip-btn on" id="btn-nsand" onclick="toggleNodeSand()">Сэндвич 150 мм</button>
+      <button class="chip-btn on" id="btn-ncab" onclick="toggleNodeCab()">Кабинет 960×960</button>
+      <button class="chip-btn" onclick="flyNodeCam(-0.62, 0.36, 1.0)">3D Изометрия</button>
+      <button class="chip-btn" onclick="flyNodeCam(-1.57, 0.0, 1.08)">Вид сбоку</button>
+      <button class="chip-btn" onclick="flyNodeCam(0.0, 1.48, 1.0)">Вид сверху</button>
+    </div>
+  </div>
+
+  <!-- Dock for 2D CAD Blueprint -->
+  <div class="bottom-dock" id="dock-cad2d" style="display:none;">
+    <div class="dock-group">
+      <button class="chip-btn on" id="c2-full" onclick="set2DMode('full')">Полный фасад + Ферма</button>
+      <button class="chip-btn" id="c2-niche" onclick="set2DMode('niche')">Крупно: Ниша и закладные</button>
+    </div>
+    <div class="dock-group">
+      <button class="chip-btn on" id="c2-ar" onclick="toggle2DLayer('ar')">Архитектура АР</button>
+      <button class="chip-btn on" id="c2-old" onclick="toggle2DLayer('old')">Старый размер АР</button>
+      <button class="chip-btn on" id="c2-cabs" onclick="toggle2DLayer('cabs')">Кабинеты 960×960</button>
+      <button class="chip-btn" onclick="reset2DCam()">Сбросить вид</button>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    // ==================== STATE & DATA ====================
+    const app = {
+      facade: '17',     // '17' (Front 8.64m) or 'AE' (Side 10.56m)
+      view: 'wall3d',   // 'wall3d' | 'node3d' | 'cad2d'
+      step: 8,          // 1..7 or 8 (stepped cutaway)
+      sandAlpha: 0.35,
+      ledOn: true,
+      selIdx: 2,
+      playing: false,
+      playTimer: null,
+      nodeExplode: 0.25,
+      nodeSand: true,
+      nodeCab: true,
+      cadMode: 'full',  // 'full' | 'niche'
+      cadLayers: { ar: true, old: true, cabs: true },
+      t: 0
+    };
+
+    const LAYOUTS = {
+      '17': {
+        name: 'Фасад с входной группой',
+        scrW: 8640, scrH: 2880, nicheW: 8840, nicheH: 3080,
+        nCols: 9, nRows: 3, nCabs: 27,
+        totalW: 35025, colH: 5500,
+        scrWorldX: 26075, oldWorldX: 26785, oldW: 8000, oldH: 2900,
+        hasXBrace: false,
+        bColsInZone: [
+          { x: 4160, name: 'Ось 6 АС / 5 АР (К-1 200×200)' },
+          { x: 8950, name: 'Ось 7 АС / 6 АР (Угол К-1)' }
+        ],
+        posts: [
+          { x: 480, onCol: false, intDesc: 'Стойка 100×100×4 + подкос к 30П' },
+          { x: 2320, onCol: false, intDesc: 'Стойка 100×100×4 + подкос к 30П' },
+          { x: 4160, onCol: true, colName: 'Колонна 6 АС / 5 АР (200×200×5)' },
+          { x: 5493, onCol: false, intDesc: 'Стойка 100×100×4 + подкос к 30П' },
+          { x: 6826, onCol: false, intDesc: 'Стойка 100×100×4 + подкос к 30П' },
+          { x: 8160, onCol: false, intDesc: 'Стойка 100×100×4 + подкос к 30П' }
+        ],
+        fullAxes: [
+          { x: 0, ac: '1', ar: '1а', h: 5600 },
+          { x: 3975, ac: '2', ar: '1', h: 5600 },
+          { x: 10400, ac: '3', ar: '2', h: 5600 },
+          { x: 17990, ac: '4', ar: '3', h: 5600 },
+          { x: 22385, ac: '5', ar: '4', h: 5600 },
+          { x: 30235, ac: '6', ar: '5', h: 5600 },
+          { x: 35025, ac: '7', ar: '6', h: 5600 }
+        ]
+      },
+      'AE': {
+        name: 'Боковой фасад А–Е',
+        scrW: 10560, scrH: 2880, nicheW: 10760, nicheH: 3080,
+        nCols: 11, nRows: 3, nCabs: 33,
+        totalW: 39030, colH: 4950,
+        scrWorldX: 16500, oldWorldX: 16765, oldW: 10000, oldH: 2900,
+        hasXBrace: true, xb0: 2205, xb1: 10080,
+        bColsInZone: [
+          { x: 2205, name: 'Ось В (К-1 200×200)' },
+          { x: 10080, name: 'Ось Г (К-1 200×200)' }
+        ],
+        posts: [
+          { x: 480, onCol: false, intDesc: 'Стойка 100×100×4 + подкос к 30П' },
+          { x: 2205, onCol: true, colName: 'Колонна В (200×200×5)' },
+          { x: 3780, onCol: false, intDesc: 'Стойка 100×60×4 (перед связью С-1)' },
+          { x: 5355, onCol: false, intDesc: 'Стойка 100×60×4 (перед связью С-1)' },
+          { x: 6930, onCol: false, intDesc: 'Стойка 100×60×4 (перед связью С-1)' },
+          { x: 8505, onCol: false, intDesc: 'Стойка 100×60×4 (перед связью С-1)' },
+          { x: 10080, onCol: true, colName: 'Колонна Г (200×200×5)' }
+        ],
+        fullAxes: [
+          { x: 0, ac: 'А', ar: 'А', h: 3700 },
+          { x: 3200, ac: 'Б', ar: 'Б', h: 5600 },
+          { x: 10500, ac: 'ФК1', ar: '', h: 4870, isFach: true },
+          { x: 18705, ac: 'В', ar: 'В', h: 5080 },
+          { x: 26580, ac: 'Г', ar: 'Г', h: 4815 },
+          { x: 34455, ac: 'Д', ar: 'Д', h: 4550 },
+          { x: 39030, ac: 'Е', ar: 'Е', h: 4400 }
+        ]
+      }
+    };
+
+    const STEP_NAMES = {
+      1: '1/7 · Каркас АС',
+      2: '2/7 · Стойки + подкосы',
+      3: '3/7 · Закладные ЗД-1',
+      4: '4/7 · Сэндвич + ниша',
+      5: '5/7 · Столбы рамы',
+      6: '6/7 · Швеллеры 14П',
+      7: '7/7 · Готовый экран',
+      8: 'Разрез (все слои)'
+    };
+
+    // Smooth Damped Cameras
+    const camWall = { yaw: -0.48, pitch: 0.24, zoom: 1.0, tyaw: -0.48, tpitch: 0.24, tzoom: 1.0 };
+    const camNode = { yaw: -0.62, pitch: 0.36, zoom: 1.0, tyaw: -0.62, tpitch: 0.36, tzoom: 1.0 };
+    const cam2D   = { panX: 0, panY: 0, zoom: 1.0 };
+
+    const cv = document.getElementById('main-cv'), ctx = cv.getContext('2d');
+    const cvMini = document.getElementById('mini-2d'), ctxMini = cvMini.getContext('2d');
+    let miniHits = [];
+    let cadHits = [];
+    let dragging = false, lx = 0, ly = 0;
+
+    // ==================== UI HANDLERS ====================
+    function setFacade(f) {
+      app.facade = f;
+      app.selIdx = f === '17' ? 2 : 1;
+      document.getElementById('f-17').classList.toggle('active', f === '17');
+      document.getElementById('f-AE').classList.toggle('active', f === 'AE');
+      const lay = LAYOUTS[f];
+      document.getElementById('sub-status').textContent =
+        `Экран ${lay.scrW}×${lay.scrH} · Ниша ${lay.nicheW}×${lay.nicheH} · ${lay.posts.length * 3} закладных ЗД-1`;
+      document.getElementById('mm-count').textContent = `${lay.posts.length * 3} шт.`;
+      reset2DCam();
+      drawMiniMap();
+    }
+
+    function setView(v) {
+      app.view = v;
+      ['wall3d', 'node3d', 'cad2d'].forEach(k => {
+        document.getElementById('v-' + k).classList.toggle('active', k === v);
+        document.getElementById('dock-' + k).style.display = k === v ? 'flex' : 'none';
+      });
+      document.getElementById('minimap-card').style.display = v === 'wall3d' ? 'block' : 'none';
+      document.getElementById('legend-card').style.display = v === 'cad2d' ? 'none' : 'flex';
+      if (v === 'wall3d') drawMiniMap();
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      document.getElementById('btn-theme').textContent = next === 'dark' ? '☀️' : '🌙';
+      drawMiniMap();
+    }
+
+    function setStep(s) {
+      app.step = s;
+      document.getElementById('rng-step').value = s;
+      document.getElementById('lbl-step').textContent = STEP_NAMES[s];
+      document.getElementById('btn-cut').classList.toggle('on', s === 8);
+    }
+
+    function togglePlay() {
+      const btn = document.getElementById('btn-play');
+      if (app.playing) {
+        clearInterval(app.playTimer);
+        app.playing = false;
+        btn.textContent = '▶ Сборка 1→7';
+        return;
+      }
+      app.playing = true;
+      btn.textContent = '⏸ Пауза';
+      setStep(1);
+      app.playTimer = setInterval(() => {
+        if (app.step < 7) {
+          setStep(app.step + 1);
+          if (app.step === 4) { app.sandAlpha = 0.65; document.getElementById('rng-sand').value = 65; document.getElementById('lbl-sand').textContent = '65%'; }
+          if (app.step === 5) { app.sandAlpha = 0.35; document.getElementById('rng-sand').value = 35; document.getElementById('lbl-sand').textContent = '35%'; }
+        } else {
+          clearInterval(app.playTimer);
+          app.playing = false;
+          btn.textContent = '▶ Сборка 1→7';
+        }
+      }, 1500);
+    }
+
+    function updateSand() {
+      const v = parseInt(document.getElementById('rng-sand').value, 10);
+      app.sandAlpha = v / 100;
+      document.getElementById('lbl-sand').textContent = `${v}%`;
+    }
+
+    function toggleLedGlow() {
+      app.ledOn = !app.ledOn;
+      const b = document.getElementById('btn-led');
+      b.classList.toggle('on', app.ledOn);
+      b.textContent = app.ledOn ? '💡 Экран вкл' : '💡 Экран выкл';
+    }
+
+    function flyCam(yaw, pitch, zoom) { camWall.tyaw = yaw; camWall.tpitch = pitch; camWall.tzoom = zoom; }
+    function flyNodeCam(yaw, pitch, zoom) { camNode.tyaw = yaw; camNode.tpitch = pitch; camNode.tzoom = zoom; }
+
+    function updateExplode() {
+      const v = parseInt(document.getElementById('rng-exp').value, 10);
+      app.nodeExplode = v / 100;
+      document.getElementById('lbl-exp').textContent = `${v}%`;
+    }
+    function toggleNodeSand() {
+      app.nodeSand = !app.nodeSand;
+      document.getElementById('btn-nsand').classList.toggle('on', app.nodeSand);
+    }
+    function toggleNodeCab() {
+      app.nodeCab = !app.nodeCab;
+      document.getElementById('btn-ncab').classList.toggle('on', app.nodeCab);
+    }
+
+    function set2DMode(m) {
+      app.cadMode = m;
+      document.getElementById('c2-full').classList.toggle('on', m === 'full');
+      document.getElementById('c2-niche').classList.toggle('on', m === 'niche');
+      reset2DCam();
+    }
+    function toggle2DLayer(k) {
+      app.cadLayers[k] = !app.cadLayers[k];
+      document.getElementById('c2-' + k).classList.toggle('on', app.cadLayers[k]);
+    }
+    function reset2DCam() { cam2D.panX = 0; cam2D.panY = 0; cam2D.zoom = 1.0; }
+
+    // ==================== INPUT EVENTS ====================
+    cv.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    cv.addEventListener('mousemove', e => {
+      if (dragging) {
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        if (app.view === 'wall3d') {
+          camWall.tyaw += dx * 0.0085;
+          camWall.tpitch = Math.max(-0.4, Math.min(1.42, camWall.tpitch + dy * 0.0085));
+        } else if (app.view === 'node3d') {
+          camNode.tyaw += dx * 0.0095;
+          camNode.tpitch = Math.max(-1.4, Math.min(1.48, camNode.tpitch + dy * 0.0095));
+        } else {
+          cam2D.panX += dx;
+          cam2D.panY += dy;
+        }
+        return;
+      }
+      // 2D hover tooltip
+      const tip = document.getElementById('tooltip');
+      if (app.view === 'cad2d') {
+        let hit = null;
+        for (let i = cadHits.length - 1; i >= 0; i--) {
+          const r = cadHits[i];
+          if (e.clientX >= r.x && e.clientX <= r.x + r.w && e.clientY >= r.y && e.clientY <= r.y + r.h) {
+            hit = r.txt; break;
+          }
+        }
+        if (hit) {
+          tip.textContent = hit;
+          tip.style.left = Math.min(window.innerWidth - 330, e.clientX + 16) + 'px';
+          tip.style.top = Math.max(70, e.clientY - 28) + 'px';
+          tip.classList.add('show');
+        } else {
+          tip.classList.remove('show');
+        }
+      } else {
+        tip.classList.remove('show');
+      }
+    });
+
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      const f = e.deltaY < 0 ? 1.11 : 0.9;
+      if (app.view === 'wall3d') camWall.tzoom = Math.max(0.55, Math.min(2.6, camWall.tzoom * f));
+      else if (app.view === 'node3d') camNode.tzoom = Math.max(0.6, Math.min(2.4, camNode.tzoom * f));
+      else cam2D.zoom = Math.max(0.7, Math.min(5.5, cam2D.zoom * f));
+    }, { passive: false });
+
+    // Touch orbit
+    cv.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) { dragging = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; }
+    }, { passive: true });
+    cv.addEventListener('touchmove', e => {
+      if (!dragging || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - lx, dy = e.touches[0].clientY - ly;
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      if (app.view === 'wall3d') { camWall.tyaw += dx * 0.01; camWall.tpitch = Math.max(-0.4, Math.min(1.42, camWall.tpitch + dy * 0.01)); }
+      else if (app.view === 'node3d') { camNode.tyaw += dx * 0.01; camNode.tpitch = Math.max(-1.4, Math.min(1.48, camNode.tpitch + dy * 0.01)); }
+      else { cam2D.panX += dx; cam2D.panY += dy; }
+    }, { passive: true });
+    cv.addEventListener('touchend', () => { dragging = false; });
+
+    cvMini.addEventListener('click', e => {
+      const r = cvMini.getBoundingClientRect();
+      const mx = e.clientX - r.left;
+      let best = -1, bd = 999;
+      miniHits.forEach(h => { const d = Math.abs(mx - h.px); if (d < bd && d < 26) { bd = d; best = h.idx; } });
+      if (best >= 0) { app.selIdx = best; drawMiniMap(); }
+    });
+
+    // ==================== 3D SHADING ENGINE (DIRECTIONAL LIGHTING) ====================
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function shadeColor(hex, intensity) {
+      const [r, g, b] = hexToRgb(hex);
+      const k = Math.max(0.28, Math.min(1.38, intensity));
+      return `rgb(${Math.min(255, Math.round(r * k))},${Math.min(255, Math.round(g * k))},${Math.min(255, Math.round(b * k))})`;
+    }
+
+    // Light direction (studio top-right-front)
+    const L1 = { x: 0.48, y: 0.72, z: 0.50 };
+    const NORMALS = [
+      { x: 0, y: 0, z: -1 }, // back
+      { x: 0, y: 0, z: 1 },  // front
+      { x: -1, y: 0, z: 0 }, // left
+      { x: 1, y: 0, z: 0 },  // right
+      { x: 0, y: 1, z: 0 },  // top
+      { x: 0, y: -1, z: 0 }  // bottom
+    ];
+    const BOX_QUADS = [
+      [0, 1, 2, 3], [4, 5, 6, 7], [0, 4, 7, 3], [1, 5, 6, 2], [3, 2, 6, 7], [0, 1, 5, 4]
+    ];
+
+    function create3DScene(W, H, cam, centerX, centerY, centerZ, baseScale) {
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const sc = baseScale * cam.zoom;
+      const faces = [];
+
+      function proj(x, y, z) {
+        const dx = x - centerX, dy = y - centerY, dz = z - centerZ;
+        const x1 = dx * cy + dz * sy;
+        const z1 = -dx * sy + dz * cy;
+        const y2 = dy * cp - z1 * sp;
+        const z2 = dy * sp + z1 * cp;
+        // Subtle architectural perspective
+        const persp = 1 / (1 - z2 * sc / 3400);
+        return {
+          px: W * 0.5 + x1 * sc * persp,
+          py: H * 0.52 - y2 * sc * persp,
+          depth: z2
+        };
+      }
+
+      function addBox(x0, x1, y0, y1, z0, z1, baseHex, strokeHex = null, alpha = 1, emissive = false) {
+        if (alpha <= 0.02) return;
+        const v = [
+          proj(x0, y0, z0), proj(x1, y0, z0), proj(x1, y1, z0), proj(x0, y1, z0),
+          proj(x0, y0, z1), proj(x1, y0, z1), proj(x1, y1, z1), proj(x0, y1, z1)
+        ];
+        for (let qi = 0; qi < 6; qi++) {
+          const n = NORMALS[qi];
+          // Rotate normal into camera space for crisp view-dependent lighting
+          const nx1 = n.x * cy + n.z * sy;
+          const nz1 = -n.x * sy + n.z * cy;
+          const ny2 = n.y * cp - nz1 * sp;
+          const nz2 = n.y * sp + nz1 * cp;
+          if (alpha >= 0.99 && nz2 < -0.08) continue; // Back-face culling for solid bodies!
+
+          const dot = Math.max(0, nx1 * L1.x + ny2 * L1.y + nz2 * L1.z);
+          const lit = emissive ? 1.0 : (0.46 + 0.68 * dot);
+          const idx = BOX_QUADS[qi];
+          const pts = [v[idx[0]], v[idx[1]], v[idx[2]], v[idx[3]]];
+          faces.push({
+            pts,
+            fill: emissive ? baseHex : shadeColor(baseHex, lit),
+            stroke: strokeHex,
+            alpha,
+            depth: (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth) * 0.25
+          });
+        }
+      }
+
+      function addIBeamX(x0, x1, yBot, h, wFlange, zCenter, hex) {
+        const tf = Math.max(12, h * 0.11);
+        const tw = Math.max(10, wFlange * 0.14);
+        addBox(x0, x1, yBot, yBot + tf, zCenter - wFlange / 2, zCenter + wFlange / 2, hex);
+        addBox(x0, x1, yBot + h - tf, yBot + h, zCenter - wFlange / 2, zCenter + wFlange / 2, hex);
+        addBox(x0, x1, yBot + tf, yBot + h - tf, zCenter - tw / 2, zCenter + tw / 2, shadeColor(hex, 0.85));
+      }
+
+      function addChannelX(x0, x1, yCenter, h, depth, zBack, hex) {
+        const t = Math.max(8, h * 0.10);
+        // Back-facing flanges + front web!
+        addBox(x0, x1, yCenter + h / 2 - t, yCenter + h / 2, zBack, zBack + depth - t, hex);
+        addBox(x0, x1, yCenter - h / 2, yCenter - h / 2 + t, zBack, zBack + depth - t, hex);
+        addBox(x0, x1, yCenter - h / 2, yCenter + h / 2, zBack + depth - t, zBack + depth, hex, 'rgba(255,255,255,0.14)');
+      }
+
+      function addLine(x0, y0, z0, x1, y1, z1, color, lw = 2.2) {
+        const p0 = proj(x0, y0, z0), p1 = proj(x1, y1, z1);
+        faces.push({ isLine: true, p0, p1, color, lw, depth: (p0.depth + p1.depth) * 0.5 });
+      }
+
+      function render(targetCtx) {
+        faces.sort((a, b) => a.depth - b.depth);
+        for (let i = 0; i < faces.length; i++) {
+          const f = faces[i];
+          if (f.isLine) {
+            targetCtx.strokeStyle = f.color;
+            targetCtx.lineWidth = f.lw;
+            targetCtx.lineCap = 'round';
+            targetCtx.beginPath();
+            targetCtx.moveTo(f.p0.px, f.p0.py);
+            targetCtx.lineTo(f.p1.px, f.p1.py);
+            targetCtx.stroke();
+            continue;
+          }
+          targetCtx.save();
+          if (f.alpha < 0.99) targetCtx.globalAlpha = f.alpha;
+          targetCtx.beginPath();
+          targetCtx.moveTo(f.pts[0].px, f.pts[0].py);
+          targetCtx.lineTo(f.pts[1].px, f.pts[1].py);
+          targetCtx.lineTo(f.pts[2].px, f.pts[2].py);
+          targetCtx.lineTo(f.pts[3].px, f.pts[3].py);
+          targetCtx.closePath();
+          targetCtx.fillStyle = f.fill;
+          targetCtx.fill();
+          if (f.stroke) {
+            targetCtx.strokeStyle = f.stroke;
+            targetCtx.lineWidth = 0.85;
+            targetCtx.stroke();
+          }
+          targetCtx.restore();
+        }
+      }
+
+      return { proj, addBox, addIBeamX, addChannelX, addLine, render };
+    }
+
+    // ==================== VIEW 1: HIGH-DETAIL 3D FULL WALL ====================
+    function renderWall3D(W, H) {
+      const lay = LAYOUTS[app.facade];
+      if (app.selIdx >= lay.posts.length) app.selIdx = 0;
+
+      const baseScale = Math.min(W / (lay.scrW * 1.24), H / 6700);
+      const scene = create3DScene(W, H, camWall, lay.scrW / 2, 2400, 50, baseScale);
+      const st = app.step;
+
+      // 1. Concrete Foundation Plinth + Pink XPS Insulation (just like site photos!)
+      scene.addBox(-900, lay.scrW + 900, -360, 0, -1350, 260, '#64748b', 'rgba(255,255,255,0.08)');
+      scene.addBox(-900, lay.scrW + 900, -340, -15, 260, 320, '#f4a29e'); // Розовый пеноплекс цоколя как на фото!
+
+      // 2. Main Columns K-1 (200x200x5) with Base Plates + Roof I-Beam 20B2 + 30П Roof Purlins
+      lay.bColsInZone.forEach(bc => {
+        scene.addBox(bc.x - 100, bc.x + 100, 0, lay.colH, -200, 0, '#94a3b8', 'rgba(255,255,255,0.12)');
+        scene.addBox(bc.x - 180, bc.x + 180, 0, 24, -260, 60, '#475569'); // Base flange 360x360x20
+        // Transverse roof girder going into building
+        scene.addBox(bc.x - 90, bc.x + 90, lay.colH - 220, lay.colH, -1700, -100, '#64748b');
+      });
+      // Main Roof I-Beam 20B2 along facade + Roof Purlins Швеллер 30П every 1000mm!
+      scene.addIBeamX(-800, lay.scrW + 800, lay.colH - 200, 200, 140, -100, '#94a3b8');
+      for (let px = -600; px <= lay.scrW + 600; px += 1000) {
+        scene.addBox(px - 45, px + 45, lay.colH, lay.colH + 260, -1500, 20, '#52525b');
+      }
+      // Secondary interior purlin line for wind strut attachment
+      scene.addBox(-800, lay.scrW + 800, lay.colH - 120, lay.colH, -1180, -1020, '#475569');
+
+      // Diagonal X-Brace C-1 (80x80x4) in span B-G (Z = -140..-60)
+      if (lay.hasXBrace) {
+        scene.addLine(lay.xb0, 120, -100, lay.xb1, lay.colH - 220, -100, '#f59e0b', 4);
+        scene.addLine(lay.xb0, lay.colH - 220, -100, lay.xb1, 120, -100, '#f59e0b', 4);
+      }
+
+      // Frieze Truss «Ферма под фрезу Фр1» (+3.400..+5.600)
+      scene.addBox(-800, lay.scrW + 800, 3400, 3500, -100, 0, '#0ea5e9', 'rgba(255,255,255,0.14)');
+      scene.addBox(-800, lay.scrW + 800, 5600, 5680, -100, 0, '#0284c7');
+      scene.addBox(-800, lay.scrW + 800, 4550, 4610, -100, -40, '#0284c7');
+      for (let tx = -600, up = true; tx < lay.scrW + 400; tx += 1700, up = !up) {
+        scene.addLine(tx, up ? 3450 : 5620, -60, tx + 1700, up ? 5620 : 3450, -60, '#38bdf8', 2.2);
+      }
+
+      // STEP 2+: Internal Vertical Posts + Base Plates + Roof Wind Struts 60x60x4!
+      if (st >= 2) {
+        lay.posts.forEach((pt, idx) => {
+          const isSel = idx === app.selIdx;
+          if (!pt.onCol) {
+            const isThin = lay.hasXBrace && pt.x > lay.xb0 && pt.x < lay.xb1;
+            const z0 = isThin ? -60 : -100;
+            scene.addBox(pt.x - 50, pt.x + 50, 0, lay.colH - 200, z0, 0, isSel ? '#facc15' : '#10b981', isSel ? '#fff' : null);
+            scene.addBox(pt.x - 100, pt.x + 100, 0, 18, z0 - 40, 20, '#047857'); // Base plate on 0.000
+            // Diagonal roof wind strut 60x60x4 from +3.400 back to roof purlin
+            scene.addLine(pt.x, 3450, -50, pt.x, lay.colH - 60, -1100, isSel ? '#fde047' : '#34d399', 3.2);
+          }
+        });
+      }
+
+      // STEP 3+: All 18 / 21 Red Tubular Brackets ZD-1 (Flange + Tube 100x100x5 + End Cap)
+      if (st >= 3) {
+        lay.posts.forEach((pt, idx) => {
+          const isSel = idx === app.selIdx;
+          [400, 1700, 3000].forEach(ay => {
+            // Base plate 200x200x10
+            scene.addBox(pt.x - 100, pt.x + 100, ay - 100, ay + 100, 0, 12, isSel ? '#eab308' : '#b91c1c');
+            // Protruding square tube 100x100x5 (Z: 12..215)
+            scene.addBox(pt.x - 50, pt.x + 50, ay - 50, ay + 50, 12, 215, isSel ? '#facc15' : '#ef4444', isSel ? '#fff' : 'rgba(255,255,255,0.18)');
+            // End cap 100x100x6
+            scene.addBox(pt.x - 52, pt.x + 52, ay - 52, ay + 52, 215, 222, '#991b1b');
+          });
+        });
+      }
+
+      // STEP 4+: 150 mm Sandwich Panel Wall + Brushed Dark Composite Niche Surround (+100 mm reveal)
+      if (st >= 4 && app.sandAlpha > 0.02) {
+        // Horizontal ribbed sandwich panels (3 horizontal panels of ~1133 mm height!)
+        [0, 1133, 2266].forEach(sy0 => {
+          scene.addBox(-800, lay.scrW + 800, sy0 + 6, Math.min(3400, sy0 + 1127), 0, 150, '#d97706', 'rgba(254,243,199,0.22)', app.sandAlpha);
+        });
+        // Sleek architectural niche frame around opening (+100 mm perimeter: -100..scrW+100, 160..3240)
+        scene.addBox(-280, -100, 120, 3280, 150, 500, '#334155', 'rgba(255,255,255,0.1)', 0.85);
+        scene.addBox(lay.scrW + 100, lay.scrW + 280, 120, 3280, 150, 500, '#334155', 'rgba(255,255,255,0.1)', 0.85);
+        scene.addBox(-280, lay.scrW + 280, 3240, 3400, 150, 500, '#334155', 'rgba(255,255,255,0.1)', 0.85);
+        scene.addBox(-280, lay.scrW + 280, 0, 160, 150, 500, '#334155', 'rgba(255,255,255,0.1)', 0.85);
+      }
+
+      // STEP 5+: External Vertical Posts 100x100x4 + Orange Cheek Plates 140x60x6
+      if (st >= 5) {
+        const cutX = st === 8 ? lay.scrW * 0.22 : -9999;
+        lay.posts.forEach((pt, idx) => {
+          if (pt.x < cutX) return;
+          const isSel = idx === app.selIdx;
+          scene.addBox(pt.x - 50, pt.x + 50, 190, 3210, 226, 326, isSel ? '#facc15' : '#3b82f6', isSel ? '#fff' : 'rgba(255,255,255,0.14)');
+          // Side cheek plates 140x60x6 at all 3 anchor tiers
+          [400, 1700, 3000].forEach(ay => {
+            scene.addBox(pt.x - 58, pt.x - 50, ay - 30, ay + 30, 170, 305, '#f97316');
+            scene.addBox(pt.x + 50, pt.x + 58, ay - 30, ay + 30, 170, 305, '#f97316');
+          });
+        });
+      }
+
+      // STEP 6+: 4 Real C-Channels Швеллер 14П + Bottom Support Angle 50x50x5
+      if (st >= 6) {
+        const chStart = st === 8 ? Math.max(0, lay.scrW * 0.22 - 200) : 0;
+        [330, 1220, 2180, 3070].forEach(cyMm => {
+          scene.addChannelX(chStart, lay.scrW, cyMm, 140, 58, 326, '#14b8a6');
+        });
+        // Lower support angle 50x50x5 under row 1
+        scene.addBox(chStart, lay.scrW, 245, 260, 384, 435, '#f97316');
+      }
+
+      // STEP 7+: Detailed Steel LED Cabinets 960x960 with 3x6 Module Grid & Luminous LED Face!
+      if (st >= 7) {
+        const cabCutX = st === 8 ? lay.scrW * 0.52 : -9999;
+        for (let c = 0; c < lay.nCols; c++) {
+          const x0 = c * 960;
+          if (x0 < cabCutX) continue;
+          for (let r = 0; r < 3; r++) {
+            const y0 = 260 + r * 960;
+            // Steel cabinet housing
+            scene.addBox(x0 + 8, x0 + 952, y0 + 8, y0 + 952, 386, 488, '#312e81', 'rgba(167,139,250,0.45)');
+            // Luminous front LED display panel (animated subtle brand gradient when ON!)
+            if (app.ledOn) {
+              const phase = (c / lay.nCols) + (r * 0.14) + Math.sin(app.t * 0.015) * 0.08;
+              const colLed = phase % 1 < 0.45 ? '#2563eb' : (phase % 1 < 0.78 ? '#7c3aed' : '#0891b2');
+              scene.addBox(x0 + 14, x0 + 946, y0 + 14, y0 + 946, 488, 498, colLed, 'rgba(255,255,255,0.28)', 1, true);
+            } else {
+              scene.addBox(x0 + 14, x0 + 946, y0 + 14, y0 + 946, 488, 498, '#0f172a', 'rgba(148,163,184,0.28)');
+            }
+          }
+        }
+      }
+
+      scene.render(ctx);
+    }
+
+    // ==================== VIEW 2: ULTRA-DETAILED 3D NODE CLOSE-UP ====================
+    function renderNode3D(W, H) {
+      const baseScale = Math.min(W, H) / 860;
+      const scene = create3DScene(W, H, camNode, 0, 0, 140, baseScale);
+      const ex = app.nodeExplode * 135;
+
+      // 1. Column K-1 (200x200x5) + Frieze Lower Chord (+3.400)
+      const zCol = -ex * 1.4;
+      scene.addBox(-100, 100, -310, 310, -200 + zCol, zCol, '#64748b', 'rgba(255,255,255,0.14)');
+      scene.addBox(-310, 310, 235, 310, -100 + zCol, zCol, '#0ea5e9', 'rgba(255,255,255,0.14)');
+
+      // 2. Sandwich Panel 150mm (Outer steel skins + warm mineral wool core + square 105x105 cutout!)
+      if (app.nodeSand) {
+        // Left half of sandwich panel
+        scene.addBox(-320, -56, -240, 220, 12, 16, '#cbd5e1');
+        scene.addBox(-320, -56, -240, 220, 16, 156, '#d97706', null, 0.85);
+        scene.addBox(-320, -56, -240, 220, 156, 160, '#e2e8f0');
+        // Right half of sandwich panel
+        scene.addBox(56, 320, -240, 220, 12, 16, '#cbd5e1');
+        scene.addBox(56, 320, -240, 220, 16, 156, '#d97706', null, 0.85);
+        scene.addBox(56, 320, -240, 220, 156, 160, '#e2e8f0');
+      }
+
+      // 3. Tubular Bracket ZD-1 (Flange 200x200x10 + Tube 100x100x5 L=210 + End Cap 100x100x6)
+      const zBr = ex * 0.85;
+      scene.addBox(-100, 100, -100, 100, zBr, 12 + zBr, '#b91c1c', 'rgba(255,255,255,0.18)');
+      scene.addBox(-50, 50, -50, 50, 12 + zBr, 222 + zBr, '#ef4444', 'rgba(255,255,255,0.22)');
+      scene.addBox(-52, 52, -52, 52, 222 + zBr, 228 + zBr, '#991b1b', 'rgba(255,255,255,0.22)');
+
+      // 4. Two Side Cheek Plates 140x60x6 (Laser Leveling Adjustment)
+      const zChk = ex * 1.55;
+      scene.addBox(-57, -50, -30, 30, 175 + zChk, 315 + zChk, '#f97316', 'rgba(255,255,255,0.2)');
+      scene.addBox(50, 57, -30, 30, 175 + zChk, 315 + zChk, '#f97316', 'rgba(255,255,255,0.2)');
+
+      // 5. Vertical Post 100x100x4
+      const zPost = ex * 2.25;
+      scene.addBox(-50, 50, -280, 250, 234 + zPost, 334 + zPost, '#3b82f6', 'rgba(255,255,255,0.18)');
+
+      // 6. Real C-Channel Швеллер 14П (Web forward, flanges back to post!) + M10 Rivnuts
+      const zCh0 = 334 + ex * 3.05;
+      scene.addChannelX(-310, 310, 0, 140, 58, zCh0, '#14b8a6');
+      // 4 M10 Mounting Bolts going into the channel cavity
+      [-155, -75, 75, 155].forEach(bx => {
+        scene.addBox(bx - 6, bx + 6, 36, 48, zCh0 + 36, zCh0 + 72, '#e2e8f0');
+        scene.addBox(bx - 6, bx + 6, -48, -36, zCh0 + 36, zCh0 + 72, '#e2e8f0');
+      });
+
+      // 7. Steel LED Cabinets 960x960 (Two adjacent corner sections showing seam & front modules!)
+      const zCb0 = 396 + ex * 3.95;
+      if (app.nodeCab) {
+        scene.addBox(-305, -4, -220, 220, zCb0, zCb0 + 102, '#312e81', 'rgba(167,139,250,0.45)', 0.94);
+        scene.addBox(4, 305, -220, 220, zCb0, zCb0 + 102, '#312e81', 'rgba(167,139,250,0.45)', 0.94);
+        // Front LED modules 320x160 grid lines
+        scene.addBox(-298, -10, -212, 212, zCb0 + 102, zCb0 + 112, '#2563eb', 'rgba(255,255,255,0.3)', 0.95, true);
+        scene.addBox(10, 298, -212, 212, zCb0 + 102, zCb0 + 112, '#7c3aed', 'rgba(255,255,255,0.3)', 0.95, true);
+      }
+
+      scene.render(ctx);
+
+      // Crisp Minimalist Numbered Leader Pins
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const fg = isLight ? '#0f172a' : '#f8fafc';
+      const bgPin = isLight ? 'rgba(255,255,255,0.92)' : 'rgba(15,23,42,0.88)';
+
+      function pin(x, y, z, tx, ty, txt, col) {
+        const pt = scene.proj(x, y, z);
+        ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pt.px, pt.py); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pt.px, pt.py, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '600 11.5px system-ui, sans-serif';
+        const tw = ctx.measureText(txt).width + 16;
+        const rx = tx > W * 0.5 ? tx : tx - tw;
+        ctx.fillStyle = bgPin;
+        ctx.beginPath(); ctx.roundRect(rx, ty - 13, tw, 24, 7); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, rx + 8, ty + 3);
+      }
+
+      const rightX = Math.min(W - 290, W * 0.68);
+      const leftX = Math.max(260, W * 0.30);
+      pin(0, 260, -80 + zCol, leftX, 118, '1. Колонна К-1 (200×200×5) + пояс +3.400', '#38bdf8');
+      pin(0, 50, 175 + zBr, leftX, 162, '2. Закладная ЗД-1: труба 100×100×5 (выпуск 60 мм)', '#ef4444');
+      pin(-54, 0, 240 + zChk, leftX, 206, '3. Боковые щёки 140×60×6 (выравнивание по лазеру)', '#f97316');
+      pin(0, -180, 280 + zPost, rightX, H - 180, '4. Вертикальный столб 100×100×4', '#3b82f6');
+      pin(160, 40, zCh0 + 35, rightX, H - 136, '5. Швеллер 14П (стенкой вперёд) + болты М10', '#14b8a6');
+      if (app.nodeCab) pin(140, -90, zCb0 + 100, rightX, H - 92, '6. Стальные LED-кабинеты 960×960 (IP65)', '#8b5cf6');
+    }
+
+    // ==================== VIEW 3: PURE ARCHITECTURAL 2D CAD ====================
+    function renderCAD2D(W, H) {
+      cadHits = [];
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const fg = isLight ? '#0f172a' : '#f8fafc';
+      const muted = isLight ? '#475569' : '#94a3b8';
+      const lay = LAYOUTS[app.facade];
+
+      if (app.cadMode === 'full') {
+        const sc = Math.min((W - 150) / lay.totalW, (H - 250) / 6500) * cam2D.zoom;
+        const ox = (W - lay.totalW * sc) / 2 + cam2D.panX;
+        const oy = H * 0.67 + cam2D.panY;
+        const X = mm => ox + mm * sc, Y = mm => oy - mm * sc;
+
+        // Ground 0.000
+        ctx.strokeStyle = muted; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(X(-1200), Y(0)); ctx.lineTo(X(lay.totalW + 1200), Y(0)); ctx.stroke();
+
+        // Elevation lines
+        [0, 3400, 5750, 6000].forEach(el => {
+          ctx.fillStyle = muted; ctx.font = '600 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+          ctx.fillText(el === 0 ? '0.000' : `+${(el / 1000).toFixed(3)}`, X(-350), Y(el) + 3);
+        });
+
+        // AR Layer
+        if (app.cadLayers.ar) {
+          if (app.facade === 'AE') {
+            ctx.fillStyle = 'rgba(148,163,184,0.14)'; ctx.fillRect(X(14800), Y(3400), (39030 - 14800) * sc, 3400 * sc);
+            ctx.fillStyle = 'rgba(56,189,248,0.20)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(X(0), Y(3300), 15200 * sc, 3300 * sc, [0, 18 * cam2D.zoom, 18 * cam2D.zoom, 0]); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(168,85,247,0.24)'; ctx.strokeStyle = '#a855f7';
+            ctx.fillRect(X(3200), Y(5750), (39030 - 3200) * sc, 2350 * sc); ctx.strokeRect(X(3200), Y(5750), (39030 - 3200) * sc, 2350 * sc);
+          } else {
+            ctx.fillStyle = 'rgba(148,163,184,0.14)'; ctx.fillRect(X(25000), Y(3400), (35025 - 25000) * sc, 3400 * sc);
+            ctx.fillStyle = 'rgba(56,189,248,0.20)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(X(500), Y(3300), 24800 * sc, 3300 * sc, [18 * cam2D.zoom, 18 * cam2D.zoom, 18 * cam2D.zoom, 0]); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(168,85,247,0.24)'; ctx.strokeStyle = '#a855f7';
+            ctx.fillRect(X(0), Y(5750), 35025 * sc, 2350 * sc); ctx.strokeRect(X(0), Y(5750), 35025 * sc, 2350 * sc);
+          }
+        }
+
+        // Columns & Axes
+        lay.fullAxes.forEach(ax => {
+          if (!ax.isFach) {
+            ctx.strokeStyle = 'rgba(239,68,68,0.45)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(X(ax.x), Y(6250)); ctx.lineTo(X(ax.x), Y(0) + 46); ctx.stroke(); ctx.setLineDash([]);
+            const cy = Y(0) + 58;
+            ctx.strokeStyle = '#ef4444'; ctx.fillStyle = isLight ? '#fff' : '#0b1326'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(X(ax.x), cy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ef4444'; ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(ax.ac, X(ax.x), cy + 4);
+            if (app.facade === '17') { ctx.fillStyle = '#60a5fa'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(`(${ax.ar} АР)`, X(ax.x), cy + 24); }
+          }
+          const cw = Math.max(4, (ax.isFach ? 100 : 200) * sc);
+          ctx.fillStyle = 'rgba(148,163,184,0.45)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.6;
+          ctx.fillRect(X(ax.x) - cw / 2, Y(ax.h), cw, ax.h * sc); ctx.strokeRect(X(ax.x) - cw / 2, Y(ax.h), cw, ax.h * sc);
+          cadHits.push({ x: X(ax.x) - 10, y: Y(ax.h), w: 20, h: ax.h * sc, txt: ax.isFach ? 'Фахверковая колонна ФК1 (100×100×4)' : `Колонна К-1 (Ось ${ax.ac}${app.facade === '17' ? ' АС / ' + ax.ar + ' АР' : ''}): 200×200×5, H=${ax.h} мм` });
+        });
+
+        // Roof & X-Braces
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4;
+        if (app.facade === 'AE') {
+          ctx.beginPath(); ctx.moveTo(X(18805), Y(160)); ctx.lineTo(X(26480), Y(4655)); ctx.moveTo(X(18805), Y(4920)); ctx.lineTo(X(26480), Y(160)); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(X(14390), Y(100)); ctx.lineTo(X(17890), Y(5400)); ctx.moveTo(X(14390), Y(5400)); ctx.lineTo(X(17890), Y(100)); ctx.stroke();
+        }
+
+        // Frieze Truss Фр1
+        const tStart = app.facade === 'AE' ? 3200 : 0;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(X(tStart), Y(3400)); ctx.lineTo(X(lay.totalW), Y(3400)); ctx.stroke();
+        ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(X(tStart), Y(6000)); ctx.lineTo(X(lay.totalW), Y(6000));
+        for (let tx = tStart, up = true; tx < lay.totalW - 400; tx += 2100, up = !up) {
+          ctx.moveTo(X(tx), Y(up ? 3400 : 5900)); ctx.lineTo(X(Math.min(lay.totalW, tx + 2100)), Y(up ? 5900 : 3400));
+        }
+        ctx.stroke();
+
+        // Old AR Ghost
+        if (app.cadLayers.old) {
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.setLineDash([7, 4]);
+          ctx.strokeRect(X(lay.oldWorldX), Y(150 + lay.oldH), lay.oldW * sc, lay.oldH * sc);
+          ctx.setLineDash([]);
+        }
+
+        // New Niche + Screen + Anchors
+        const nx = lay.scrWorldX - 100;
+        ctx.fillStyle = 'rgba(6,182,212,0.18)'; ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.2;
+        ctx.fillRect(X(nx), Y(3240), lay.nicheW * sc, lay.nicheH * sc);
+        ctx.strokeRect(X(nx), Y(3240), lay.nicheW * sc, lay.nicheH * sc);
+
+        lay.posts.forEach(pt => {
+          const px = X(lay.scrWorldX + pt.x);
+          ctx.strokeStyle = pt.onCol ? '#ef4444' : '#3b82f6'; ctx.lineWidth = Math.max(2, 100 * sc);
+          ctx.beginPath(); ctx.moveTo(px, Y(180)); ctx.lineTo(px, Y(3220)); ctx.stroke();
+          [400, 1700, 3000].forEach(ym => { ctx.fillStyle = '#ef4444'; ctx.fillRect(px - 3.5, Y(ym) - 3.5, 7, 7); });
+        });
+
+        if (app.cadLayers.cabs) {
+          ctx.strokeStyle = '#8b5cf6'; ctx.lineWidth = 1.2;
+          for (let c = 0; c <= lay.nCols; c++) { ctx.beginPath(); ctx.moveTo(X(lay.scrWorldX + c * 960), Y(260)); ctx.lineTo(X(lay.scrWorldX + c * 960), Y(3140)); ctx.stroke(); }
+          for (let r = 0; r <= 3; r++) { ctx.beginPath(); ctx.moveTo(X(lay.scrWorldX), Y(260 + r * 960)); ctx.lineTo(X(lay.scrWorldX + lay.scrW), Y(260 + r * 960)); ctx.stroke(); }
+        }
+
+        // Bottom Axis Spans
+        const realAxes = lay.fullAxes.filter(a => !a.isFach);
+        ctx.strokeStyle = muted; ctx.fillStyle = fg; ctx.lineWidth = 1;
+        for (let i = 0; i < realAxes.length - 1; i++) {
+          const x1 = X(realAxes[i].x), x2 = X(realAxes[i + 1].x);
+          ctx.beginPath(); ctx.moveTo(x1, Y(0) + 24); ctx.lineTo(x2, Y(0) + 24); ctx.stroke();
+          ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(`${realAxes[i + 1].x - realAxes[i].x}`, (x1 + x2) / 2, Y(0) + 19);
+        }
+      } else {
+        // ZOOMED NICHE BLUEPRINT
+        const sc = Math.min((W - 220) / lay.nicheW, (H - 260) / lay.nicheH) * cam2D.zoom;
+        const dW = lay.nicheW * sc, dH = lay.nicheH * sc;
+        const xN = (W - dW) / 2 + cam2D.panX, yN = (H - dH) / 2 - 10 + cam2D.panY;
+        const xS = xN + 100 * sc, yS = yN + 100 * sc, wS = lay.scrW * sc, hS = lay.scrH * sc;
+
+        ctx.fillStyle = '#06b6d4'; ctx.font = '700 13px ui-monospace, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`ЧИСТАЯ НИША: ${lay.nicheW} × ${lay.nicheH} мм (Экран ${lay.scrW}×${lay.scrH} + 100 мм контур)`, xN + dW / 2, yN - 22);
+
+        ctx.fillStyle = 'rgba(6,182,212,0.14)'; ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.4;
+        ctx.fillRect(xN, yN, dW, dH); ctx.strokeRect(xN, yN, dW, dH);
+
+        if (lay.hasXBrace) {
+          ctx.strokeStyle = 'rgba(245,158,11,0.5)'; ctx.lineWidth = 5; ctx.setLineDash([10, 6]);
+          ctx.beginPath();
+          ctx.moveTo(xS + lay.xb0 * sc, yN + dH); ctx.lineTo(xS + lay.xb1 * sc, yN);
+          ctx.moveTo(xS + lay.xb0 * sc, yN); ctx.lineTo(xS + lay.xb1 * sc, yN + dH);
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        // Posts & 3 Tiers of ZD-1
+        lay.posts.forEach((pt, idx) => {
+          const px = xS + pt.x * sc, pw = Math.max(8, 100 * sc);
+          ctx.fillStyle = pt.onCol ? 'rgba(239,68,68,0.32)' : 'rgba(59,130,246,0.28)';
+          ctx.strokeStyle = pt.onCol ? '#ef4444' : '#3b82f6'; ctx.lineWidth = 2;
+          ctx.fillRect(px - pw / 2, yN + 4, pw, dH - 8); ctx.strokeRect(px - pw / 2, yN + 4, pw, dH - 8);
+          ctx.fillStyle = pt.onCol ? '#ef4444' : '#60a5fa'; ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`Ст.${idx + 1}`, px, yN - 6);
+
+          [140, 1440, 2740].forEach((ym, ti) => {
+            const ay = yS + ym * sc;
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(px - 6.5, ay - 6.5, 13, 13);
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.strokeRect(px - 6.5, ay - 6.5, 13, 13);
+            cadHits.push({ x: px - 10, y: ay - 10, w: 20, h: 20, txt: `Закладная ЗД-1 (Ст.${idx + 1}, ярус ${ti + 1}): ${pt.x + 100} мм от левого края ниши · ${pt.onCol ? pt.colName : pt.intDesc}` });
+          });
+        });
+
+        // 4 Channels 14П
+        [70, 960, 1920, 2810].forEach(ym => {
+          const cy = yS + ym * sc, chH = Math.max(6, 140 * sc);
+          ctx.fillStyle = 'rgba(20,184,166,0.45)'; ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 1.5;
+          ctx.fillRect(xS, cy - chH / 2, wS, chH); ctx.strokeRect(xS, cy - chH / 2, wS, chH);
+        });
+
+        // Cabinets 960x960
+        if (app.cadLayers.cabs) {
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < lay.nCols; c++) {
+              const cx0 = xS + c * 960 * sc, cy0 = yS + r * 960 * sc, cw = 960 * sc, ch = 960 * sc;
+              ctx.strokeStyle = '#8b5cf6'; ctx.lineWidth = 1.6;
+              ctx.strokeRect(cx0, cy0, cw, ch);
+              ctx.fillStyle = muted; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+              ctx.fillText(`#${r * lay.nCols + c + 1}`, cx0 + cw / 2, cy0 + ch / 2 + 4);
+              cadHits.push({ x: cx0 + 6, y: cy0 + 6, w: cw - 12, h: ch - 12, txt: `Стальной LED-кабинет #${r * lay.nCols + c + 1} (960×960 мм, ~42 кг)` });
+            }
+          }
+        }
+
+        // Dimensions below niche
+        const yD = yN + dH + 26;
+        function dim(x1, x2, lbl) {
+          ctx.strokeStyle = muted; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(x1, yD); ctx.lineTo(x2, yD);
+          ctx.moveTo(x1, yD - 4); ctx.lineTo(x1, yD + 4); ctx.moveTo(x2, yD - 4); ctx.lineTo(x2, yD + 4); ctx.stroke();
+          ctx.fillStyle = fg; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(lbl, (x1 + x2) / 2, yD + 16);
+        }
+        dim(xN, xS + lay.posts[0].x * sc, `${lay.posts[0].x + 100}`);
+        for (let i = 0; i < lay.posts.length - 1; i++) dim(xS + lay.posts[i].x * sc, xS + lay.posts[i + 1].x * sc, `${lay.posts[i + 1].x - lay.posts[i].x}`);
+        dim(xS + lay.posts[lay.posts.length - 1].x * sc, xN + dW, `${lay.scrW - lay.posts[lay.posts.length - 1].x + 100}`);
+      }
+    }
+
+    // ==================== SYNCHRONIZED 2D MINI-MAP ====================
+    function drawMiniMap() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = cvMini.getBoundingClientRect();
+      if (rect.width < 40) return;
+      const W = rect.width, H = rect.height;
+      cvMini.width = W * dpr; cvMini.height = H * dpr;
+      ctxMini.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctxMini.clearRect(0, 0, W, H);
+      miniHits = [];
+
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const fg = isLight ? '#0f172a' : '#f8fafc';
+      const muted = isLight ? '#64748b' : '#94a3b8';
+      const lay = LAYOUTS[app.facade];
+      if (app.selIdx >= lay.posts.length) app.selIdx = 0;
+
+      const padL = 22, padR = 14, padT = 18, padB = 26;
+      const sc = Math.min((W - padL - padR) / lay.nicheW, (H - padT - padB) / 3600);
+      const dW = lay.nicheW * sc, dH = lay.nicheH * sc;
+      const xN = padL + (W - padL - padR - dW) / 2;
+      const oy = H - padB;
+      const X = mm => xN + (mm + 100) * sc, Y = mm => oy - mm * sc;
+
+      // Ground + Frieze + Niche
+      ctxMini.strokeStyle = muted; ctxMini.lineWidth = 1.2;
+      ctxMini.beginPath(); ctxMini.moveTo(xN - 6, Y(0)); ctxMini.lineTo(xN + dW + 6, Y(0)); ctxMini.stroke();
+      ctxMini.strokeStyle = '#38bdf8';
+      ctxMini.beginPath(); ctxMini.moveTo(xN - 6, Y(3400)); ctxMini.lineTo(xN + dW + 6, Y(3400)); ctxMini.stroke();
+      ctxMini.strokeStyle = '#06b6d4'; ctxMini.strokeRect(xN, Y(3240), dW, dH);
+
+      if (lay.hasXBrace) {
+        ctxMini.strokeStyle = 'rgba(245,158,11,0.45)'; ctxMini.setLineDash([3, 3]);
+        ctxMini.beginPath();
+        ctxMini.moveTo(X(lay.xb0), Y(0)); ctxMini.lineTo(X(lay.xb1), Y(3400));
+        ctxMini.moveTo(X(lay.xb0), Y(3400)); ctxMini.lineTo(X(lay.xb1), Y(0));
+        ctxMini.stroke(); ctxMini.setLineDash([]);
+      }
+
+      lay.posts.forEach((pt, idx) => {
+        const px = X(pt.x), sel = idx === app.selIdx;
+        miniHits.push({ idx, px });
+        ctxMini.strokeStyle = sel ? '#facc15' : (pt.onCol ? '#ef4444' : '#10b981');
+        ctxMini.lineWidth = sel ? 2.8 : 1.5;
+        ctxMini.beginPath(); ctxMini.moveTo(px, Y(0)); ctxMini.lineTo(px, Y(3400)); ctxMini.stroke();
+
+        [400, 1700, 3000].forEach(ay => {
+          ctxMini.fillStyle = sel ? '#fde047' : '#ef4444';
+          const sz = sel ? 3.5 : 2.5;
+          ctxMini.fillRect(px - sz, Y(ay) - sz, sz * 2, sz * 2);
+        });
+
+        ctxMini.fillStyle = sel ? '#eab308' : fg;
+        ctxMini.font = '700 8.5px ui-monospace, monospace'; ctxMini.textAlign = 'center';
+        ctxMini.fillText(`Ст.${idx + 1}`, px, Y(3400) - 4);
+        ctxMini.fillText(`${pt.x + 100}`, px, Y(0) + 12);
+      });
+
+      const sp = lay.posts[app.selIdx];
+      document.getElementById('mm-sel').innerHTML =
+        `<strong>Ст.${app.selIdx + 1}: ${sp.x + 100} мм</strong> от лев. откоса ниши<br/>Ярусы: <strong>+0.40 · +1.70 · +3.00 м</strong><br/>${sp.onCol ? 'На ' + sp.colName : sp.intDesc}`;
+    }
+
+    // ==================== MAIN ANIMATION LOOP ====================
+    function frame() {
+      app.t++;
+      // Buttery smooth camera damping
+      camWall.yaw += (camWall.tyaw - camWall.yaw) * 0.14;
+      camWall.pitch += (camWall.tpitch - camWall.pitch) * 0.14;
+      camWall.zoom += (camWall.tzoom - camWall.zoom) * 0.14;
+
+      camNode.yaw += (camNode.tyaw - camNode.yaw) * 0.14;
+      camNode.pitch += (camNode.tpitch - camNode.pitch) * 0.14;
+      camNode.zoom += (camNode.tzoom - camNode.zoom) * 0.14;
+
+      const dpr = window.devicePixelRatio || 1;
+      const W = window.innerWidth, H = window.innerHeight;
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+        cv.width = Math.round(W * dpr);
+        cv.height = Math.round(H * dpr);
+        drawMiniMap();
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      if (app.view === 'wall3d') renderWall3D(W, H);
+      else if (app.view === 'node3d') renderNode3D(W, H);
+      else renderCAD2D(W, H);
+
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', drawMiniMap);
+    setFacade('17');
+    setView('wall3d');
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
