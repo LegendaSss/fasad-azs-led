@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>АЗС «ТЭС Маркет» · 3D / 2D Визуализация LED-экранов</title>
   <style>
     :root, [data-theme="dark"] {
@@ -46,13 +46,15 @@
       --shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.16);
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       background: radial-gradient(circle at 50% 25%, var(--bg-grad-1), var(--bg-grad-2));
       color: var(--fg);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
@@ -69,19 +71,21 @@
         linear-gradient(to right, var(--grid) 1px, transparent 1px),
         linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
       background-size: 48px 48px;
+      touch-action: none;
     }
     canvas#main-cv {
       display: block;
       width: 100%;
       height: 100%;
       cursor: grab;
+      touch-action: none;
     }
     canvas#main-cv:active { cursor: grabbing; }
 
     /* Floating Glass Top Navigation */
     .top-bar {
       position: fixed;
-      top: 14px;
+      top: max(12px, env(safe-area-inset-top));
       left: 16px;
       right: 16px;
       z-index: 30;
@@ -91,6 +95,14 @@
       justify-content: space-between;
       gap: 10px;
       pointer-events: none;
+    }
+    .mob-only { display: none !important; }
+    .dock-toggle-btn { display: none !important; }
+    .scroll-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .glass-pill {
       pointer-events: auto;
@@ -226,7 +238,7 @@
     /* Floating Bottom Dock */
     .bottom-dock {
       position: fixed;
-      bottom: 16px;
+      bottom: max(14px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
@@ -243,6 +255,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
+    }
+    .dock-extra {
+      display: contents;
     }
     .dock-group {
       display: flex;
@@ -304,10 +319,106 @@
     .tooltip.show { opacity: 1; }
 
     @media (max-width: 900px) {
-      .legend-card { display: none; }
-      .minimap-card { width: 220px; top: 126px; }
-      canvas#mini-2d { height: 105px; }
+      .mob-only { display: inline-grid !important; }
+      .legend-card {
+        display: none;
+        top: calc(max(10px, env(safe-area-inset-top)) + 114px);
+        left: 10px;
+        right: 10px;
+        max-width: 310px;
+        z-index: 35;
+      }
+      .legend-card.mob-open { display: flex !important; }
+      .minimap-card {
+        display: none !important;
+        top: calc(max(10px, env(safe-area-inset-top)) + 114px);
+        right: 10px;
+        left: auto;
+        width: min(320px, calc(100vw - 20px));
+        z-index: 34;
+      }
+      .minimap-card.mob-open { display: block !important; }
+      canvas#mini-2d { height: 126px; }
     }
+
+    @media (max-width: 768px) {
+      .top-bar {
+        top: max(8px, env(safe-area-inset-top));
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+      .glass-pill {
+        padding: 4px;
+        border-radius: 11px;
+        gap: 4px;
+      }
+      .brand-chip {
+        width: 100%;
+        justify-content: space-between;
+        padding: 4px 6px 4px 7px;
+      }
+      .brand-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .brand-txt b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .brand-txt span { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+      .brand-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+      .pill-row-full {
+        width: 100%;
+        display: flex;
+      }
+      .pill-row-full .seg-btn {
+        flex: 1;
+        padding: 6px 6px;
+        font-size: 11.5px;
+        text-align: center;
+      }
+      .icon-btn { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; }
+      .icon-btn.on { background: var(--primary); color: #fff; }
+
+      .bottom-dock {
+        bottom: max(8px, env(safe-area-inset-bottom));
+        width: calc(100vw - 20px);
+        padding: 8px 10px;
+        border-radius: 14px;
+        gap: 8px;
+      }
+      .dock-group { width: 100%; gap: 6px; }
+      .dock-main-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 6px;
+      }
+      .dock-main-row .chip-btn { flex: 1; text-align: center; padding: 7px 6px; font-size: 11.5px; }
+      .dock-toggle-btn { display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 auto !important; padding: 7px 10px !important; }
+      .dock-slider-box { min-width: 100%; }
+      .dock-slider-box label { font-size: 10.5px; }
+      .dock-extra { display: none; width: 100%; flex-direction: column; gap: 8px; }
+      .bottom-dock.expanded .dock-extra { display: flex; }
+      .scroll-row {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .scroll-row::-webkit-scrollbar { display: none; }
+      .scroll-row .chip-btn { flex-shrink: 0; padding: 6px 10px; font-size: 11.5px; }
+      .legend-card, .minimap-card { top: calc(max(8px, env(safe-area-inset-top)) + 124px); }
+      .tooltip { max-width: calc(100vw - 24px); font-size: 11.5px; }
+    }
+
+    @media (max-height: 460px) and (max-width: 920px) {
+      /* Phone landscape: squeeze header & dock tightly */
+      .top-bar { gap: 4px; }
+      .brand-chip { width: auto; }
+      .brand-txt span { display: none; }
+      .pill-row-full { width: auto; flex: 1; }
+      .bottom-dock { padding: 6px 10px; gap: 6px; }
+    }
+    .panel-hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -318,19 +429,25 @@
   <!-- Minimalist Premium Top Bar -->
   <div class="top-bar">
     <div class="glass-pill brand-chip">
-      <div class="logo-dot">LED</div>
-      <div class="brand-txt">
-        <b>АЗС «ТЭС Маркет» · 7947/ГЕП</b>
-        <span id="sub-status">Экран 8640×2880 · Ниша 8840×3080 · 18 закладных ЗД-1</span>
+      <div class="brand-left">
+        <div class="logo-dot">LED</div>
+        <div class="brand-txt">
+          <b>АЗС «ТЭС Маркет» · 7947/ГЕП</b>
+          <span id="sub-status">Экран 8640×2880 · Ниша 8840×3080 · 18 закладных ЗД-1</span>
+        </div>
+      </div>
+      <div class="brand-actions mob-only">
+        <button class="icon-btn" id="btn-mleg" onclick="toggleMobilePanel('legend')" title="Легенда цветов">🎨</button>
+        <button class="icon-btn" id="btn-mmini" onclick="toggleMobilePanel('mini')" title="2D точки закладных">📍</button>
       </div>
     </div>
 
-    <div class="glass-pill">
+    <div class="glass-pill pill-row-full">
       <button class="seg-btn active" id="f-17" onclick="setFacade('17')">Входная группа · 8,64 м</button>
       <button class="seg-btn" id="f-AE" onclick="setFacade('AE')">Боковой А–Е · 10,56 м</button>
     </div>
 
-    <div class="glass-pill">
+    <div class="glass-pill pill-row-full">
       <button class="seg-btn active" id="v-wall3d" onclick="setView('wall3d')">3D Вся стена</button>
       <button class="seg-btn" id="v-node3d" onclick="setView('node3d')">3D Узел крупно</button>
       <button class="seg-btn" id="v-cad2d" onclick="setView('cad2d')">2D Чертёж</button>
@@ -362,10 +479,11 @@
 
   <!-- Context-Sensitive Floating Bottom Dock -->
   <div class="bottom-dock" id="dock-wall3d">
-    <div class="dock-group">
+    <div class="dock-group dock-main-row">
       <button class="chip-btn on" id="btn-play" onclick="togglePlay()">▶ Сборка 1→7</button>
       <button class="chip-btn" id="btn-cut" onclick="setStep(8)">Разрез слоёв</button>
       <button class="chip-btn on" id="btn-led" onclick="toggleLedGlow()">💡 Экран вкл</button>
+      <button class="chip-btn dock-toggle-btn" onclick="toggleDockExtra('dock-wall3d', this)">⚙ Вид ▾</button>
     </div>
 
     <div class="dock-slider-box">
@@ -373,16 +491,18 @@
       <input type="range" id="rng-step" min="1" max="8" value="8" oninput="setStep(parseInt(this.value,10))" />
     </div>
 
-    <div class="dock-slider-box" style="max-width: 195px;">
-      <label><span>Сэндвич 150 мм</span><b class="mono" id="lbl-sand">35%</b></label>
-      <input type="range" id="rng-sand" min="0" max="95" step="5" value="35" oninput="updateSand()" />
-    </div>
+    <div class="dock-extra">
+      <div class="dock-slider-box" style="max-width: 195px;">
+        <label><span>Сэндвич 150 мм</span><b class="mono" id="lbl-sand">35%</b></label>
+        <input type="range" id="rng-sand" min="0" max="95" step="5" value="35" oninput="updateSand()" />
+      </div>
 
-    <div class="dock-group">
-      <button class="chip-btn" onclick="flyCam(-0.48, 0.24, 1.0)">Снаружи</button>
-      <button class="chip-btn" onclick="flyCam(2.58, 0.22, 1.05)">Изнутри</button>
-      <button class="chip-btn" onclick="flyCam(-1.55, 0.08, 1.15)">Сбоку</button>
-      <button class="chip-btn" onclick="flyCam(0.0, 1.35, 0.95)">Сверху</button>
+      <div class="dock-group scroll-row">
+        <button class="chip-btn" onclick="flyCam(-0.48, 0.24, 1.0)">Снаружи</button>
+        <button class="chip-btn" onclick="flyCam(2.58, 0.22, 1.05)">Изнутри</button>
+        <button class="chip-btn" onclick="flyCam(-1.55, 0.08, 1.15)">Сбоку</button>
+        <button class="chip-btn" onclick="flyCam(0.0, 1.35, 0.95)">Сверху</button>
+      </div>
     </div>
   </div>
 
@@ -392,26 +512,34 @@
       <label><span>Разнести узел по слоям (Exploded 3D)</span><b class="mono" id="lbl-exp">25%</b></label>
       <input type="range" id="rng-exp" min="0" max="100" value="25" oninput="updateExplode()" />
     </div>
-    <div class="dock-group">
+    <div class="dock-group dock-main-row">
       <button class="chip-btn on" id="btn-nsand" onclick="toggleNodeSand()">Сэндвич 150 мм</button>
       <button class="chip-btn on" id="btn-ncab" onclick="toggleNodeCab()">Кабинет 960×960</button>
-      <button class="chip-btn" onclick="flyNodeCam(-0.62, 0.36, 1.0)">3D Изометрия</button>
-      <button class="chip-btn" onclick="flyNodeCam(-1.57, 0.0, 1.08)">Вид сбоку</button>
-      <button class="chip-btn" onclick="flyNodeCam(0.0, 1.48, 1.0)">Вид сверху</button>
+      <button class="chip-btn dock-toggle-btn" onclick="toggleDockExtra('dock-node3d', this)">⚙ Вид ▾</button>
+    </div>
+    <div class="dock-extra">
+      <div class="dock-group scroll-row">
+        <button class="chip-btn" onclick="flyNodeCam(-0.62, 0.36, 1.0)">3D Изометрия</button>
+        <button class="chip-btn" onclick="flyNodeCam(-1.57, 0.0, 1.08)">Вид сбоку</button>
+        <button class="chip-btn" onclick="flyNodeCam(0.0, 1.48, 1.0)">Вид сверху</button>
+      </div>
     </div>
   </div>
 
   <!-- Dock for 2D CAD Blueprint -->
   <div class="bottom-dock" id="dock-cad2d" style="display:none;">
-    <div class="dock-group">
+    <div class="dock-group dock-main-row">
       <button class="chip-btn on" id="c2-full" onclick="set2DMode('full')">Полный фасад + Ферма</button>
       <button class="chip-btn" id="c2-niche" onclick="set2DMode('niche')">Крупно: Ниша и закладные</button>
+      <button class="chip-btn dock-toggle-btn" onclick="toggleDockExtra('dock-cad2d', this)">⚙ Слои ▾</button>
     </div>
-    <div class="dock-group">
-      <button class="chip-btn on" id="c2-ar" onclick="toggle2DLayer('ar')">Архитектура АР</button>
-      <button class="chip-btn on" id="c2-old" onclick="toggle2DLayer('old')">Старый размер АР</button>
-      <button class="chip-btn on" id="c2-cabs" onclick="toggle2DLayer('cabs')">Кабинеты 960×960</button>
-      <button class="chip-btn" onclick="reset2DCam()">Сбросить вид</button>
+    <div class="dock-extra">
+      <div class="dock-group scroll-row">
+        <button class="chip-btn on" id="c2-ar" onclick="toggle2DLayer('ar')">Архитектура АР</button>
+        <button class="chip-btn on" id="c2-old" onclick="toggle2DLayer('old')">Старый размер АР</button>
+        <button class="chip-btn on" id="c2-cabs" onclick="toggle2DLayer('cabs')">Кабинеты 960×960</button>
+        <button class="chip-btn" onclick="reset2DCam()">Сбросить вид</button>
+      </div>
     </div>
   </div>
 
@@ -540,9 +668,46 @@
         document.getElementById('v-' + k).classList.toggle('active', k === v);
         document.getElementById('dock-' + k).style.display = k === v ? 'flex' : 'none';
       });
-      document.getElementById('minimap-card').style.display = v === 'wall3d' ? 'block' : 'none';
-      document.getElementById('legend-card').style.display = v === 'cad2d' ? 'none' : 'flex';
+      const mm = document.getElementById('minimap-card');
+      const lg = document.getElementById('legend-card');
+      const bm = document.getElementById('btn-mmini');
+      const bl = document.getElementById('btn-mleg');
+      mm.classList.toggle('panel-hidden', v !== 'wall3d');
+      lg.classList.toggle('panel-hidden', v === 'cad2d');
+      if (bm) bm.classList.toggle('panel-hidden', v !== 'wall3d');
+      if (bl) bl.classList.toggle('panel-hidden', v === 'cad2d');
+      closeMobilePanels();
       if (v === 'wall3d') drawMiniMap();
+    }
+
+    function closeMobilePanels() {
+      document.getElementById('legend-card').classList.remove('mob-open');
+      document.getElementById('minimap-card').classList.remove('mob-open');
+      const bm = document.getElementById('btn-mmini');
+      const bl = document.getElementById('btn-mleg');
+      if (bm) bm.classList.remove('on');
+      if (bl) bl.classList.remove('on');
+    }
+
+    function toggleMobilePanel(which) {
+      const targetId = which === 'legend' ? 'legend-card' : 'minimap-card';
+      const btnId = which === 'legend' ? 'btn-mleg' : 'btn-mmini';
+      const el = document.getElementById(targetId);
+      const wasOpen = el.classList.contains('mob-open');
+      closeMobilePanels();
+      if (!wasOpen) {
+        el.classList.add('mob-open');
+        document.getElementById(btnId).classList.add('on');
+        if (which === 'mini') drawMiniMap();
+      }
+    }
+
+    function toggleDockExtra(dockId, btn) {
+      const dock = document.getElementById(dockId);
+      const open = dock.classList.toggle('expanded');
+      btn.classList.toggle('on', open);
+      if (dockId === 'dock-cad2d') btn.textContent = open ? '⚙ Слои ▴' : '⚙ Слои ▾';
+      else btn.textContent = open ? '⚙ Вид ▴' : '⚙ Вид ▾';
     }
 
     function toggleTheme() {
@@ -626,8 +791,32 @@
     }
     function reset2DCam() { cam2D.panX = 0; cam2D.panY = 0; cam2D.zoom = 1.0; }
 
+    function showCadTooltipAt(cx, cy) {
+      const tip = document.getElementById('tooltip');
+      if (app.view !== 'cad2d') { tip.classList.remove('show'); return; }
+      let hit = null;
+      for (let i = cadHits.length - 1; i >= 0; i--) {
+        const r = cadHits[i];
+        if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) { hit = r.txt; break; }
+      }
+      if (hit) {
+        tip.textContent = hit;
+        const maxW = Math.min(320, window.innerWidth - 24);
+        tip.style.left = Math.max(12, Math.min(window.innerWidth - maxW - 12, cx - maxW * 0.35)) + 'px';
+        tip.style.top = Math.max(70, cy - 42) + 'px';
+        tip.classList.add('show');
+      } else {
+        tip.classList.remove('show');
+      }
+    }
+
     // ==================== INPUT EVENTS ====================
-    cv.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    let touchMoved = false, pinchDist = 0, pinchMidX = 0, pinchMidY = 0, lastTapTime = 0;
+
+    cv.addEventListener('mousedown', e => {
+      closeMobilePanels();
+      dragging = true; lx = e.clientX; ly = e.clientY;
+    });
     window.addEventListener('mouseup', () => { dragging = false; });
     cv.addEventListener('mousemove', e => {
       if (dragging) {
@@ -645,56 +834,85 @@
         }
         return;
       }
-      // 2D hover tooltip
-      const tip = document.getElementById('tooltip');
-      if (app.view === 'cad2d') {
-        let hit = null;
-        for (let i = cadHits.length - 1; i >= 0; i--) {
-          const r = cadHits[i];
-          if (e.clientX >= r.x && e.clientX <= r.x + r.w && e.clientY >= r.y && e.clientY <= r.y + r.h) {
-            hit = r.txt; break;
-          }
-        }
-        if (hit) {
-          tip.textContent = hit;
-          tip.style.left = Math.min(window.innerWidth - 330, e.clientX + 16) + 'px';
-          tip.style.top = Math.max(70, e.clientY - 28) + 'px';
-          tip.classList.add('show');
-        } else {
-          tip.classList.remove('show');
-        }
-      } else {
-        tip.classList.remove('show');
-      }
+      showCadTooltipAt(e.clientX, e.clientY);
     });
 
     cv.addEventListener('wheel', e => {
       e.preventDefault();
       const f = e.deltaY < 0 ? 1.11 : 0.9;
-      if (app.view === 'wall3d') camWall.tzoom = Math.max(0.55, Math.min(2.6, camWall.tzoom * f));
-      else if (app.view === 'node3d') camNode.tzoom = Math.max(0.6, Math.min(2.4, camNode.tzoom * f));
-      else cam2D.zoom = Math.max(0.7, Math.min(5.5, cam2D.zoom * f));
+      if (app.view === 'wall3d') camWall.tzoom = Math.max(0.55, Math.min(2.8, camWall.tzoom * f));
+      else if (app.view === 'node3d') camNode.tzoom = Math.max(0.55, Math.min(2.6, camNode.tzoom * f));
+      else cam2D.zoom = Math.max(0.65, Math.min(6.0, cam2D.zoom * f));
     }, { passive: false });
 
-    // Touch orbit
+    // Touch orbit + Pinch-to-Zoom + 2-Finger Pan + Tap inspect
     cv.addEventListener('touchstart', e => {
-      if (e.touches.length === 1) { dragging = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; }
+      closeMobilePanels();
+      if (e.touches.length === 1) {
+        dragging = true; touchMoved = false;
+        lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        dragging = false; touchMoved = true;
+        const t0 = e.touches[0], t1 = e.touches[1];
+        pinchDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        pinchMidX = (t0.clientX + t1.clientX) * 0.5;
+        pinchMidY = (t0.clientY + t1.clientY) * 0.5;
+      }
     }, { passive: true });
+
     cv.addEventListener('touchmove', e => {
-      if (!dragging || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - lx, dy = e.touches[0].clientY - ly;
-      lx = e.touches[0].clientX; ly = e.touches[0].clientY;
-      if (app.view === 'wall3d') { camWall.tyaw += dx * 0.01; camWall.tpitch = Math.max(-0.4, Math.min(1.42, camWall.tpitch + dy * 0.01)); }
-      else if (app.view === 'node3d') { camNode.tyaw += dx * 0.01; camNode.tpitch = Math.max(-1.4, Math.min(1.48, camNode.tpitch + dy * 0.01)); }
-      else { cam2D.panX += dx; cam2D.panY += dy; }
-    }, { passive: true });
-    cv.addEventListener('touchend', () => { dragging = false; });
+      e.preventDefault();
+      if (e.touches.length === 1 && dragging) {
+        const cx = e.touches[0].clientX, cy = e.touches[0].clientY;
+        const dx = cx - lx, dy = cy - ly;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) touchMoved = true;
+        lx = cx; ly = cy;
+        if (app.view === 'wall3d') { camWall.tyaw += dx * 0.011; camWall.tpitch = Math.max(-0.4, Math.min(1.42, camWall.tpitch + dy * 0.011)); }
+        else if (app.view === 'node3d') { camNode.tyaw += dx * 0.011; camNode.tpitch = Math.max(-1.4, Math.min(1.48, camNode.tpitch + dy * 0.011)); }
+        else { cam2D.panX += dx; cam2D.panY += dy; document.getElementById('tooltip').classList.remove('show'); }
+      } else if (e.touches.length === 2) {
+        const t0 = e.touches[0], t1 = e.touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const midX = (t0.clientX + t1.clientX) * 0.5;
+        const midY = (t0.clientY + t1.clientY) * 0.5;
+        if (pinchDist > 10) {
+          const f = dist / pinchDist;
+          if (app.view === 'wall3d') camWall.tzoom = Math.max(0.55, Math.min(2.8, camWall.tzoom * f));
+          else if (app.view === 'node3d') camNode.tzoom = Math.max(0.55, Math.min(2.6, camNode.tzoom * f));
+          else {
+            cam2D.zoom = Math.max(0.65, Math.min(6.0, cam2D.zoom * f));
+            cam2D.panX += midX - pinchMidX;
+            cam2D.panY += midY - pinchMidY;
+          }
+        }
+        pinchDist = dist; pinchMidX = midX; pinchMidY = midY;
+      }
+    }, { passive: false });
+
+    cv.addEventListener('touchend', e => {
+      if (!touchMoved && e.changedTouches.length === 1 && e.touches.length === 0) {
+        const cx = e.changedTouches[0].clientX, cy = e.changedTouches[0].clientY;
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          // Double tap resets zoom cleanly
+          if (app.view === 'wall3d') flyCam(-0.48, 0.24, 1.0);
+          else if (app.view === 'node3d') flyNodeCam(-0.62, 0.36, 1.0);
+          else reset2DCam();
+          lastTapTime = 0;
+        } else {
+          lastTapTime = now;
+          showCadTooltipAt(cx, cy);
+        }
+      }
+      if (e.touches.length < 2) pinchDist = 0;
+      if (e.touches.length === 0) dragging = false;
+    });
 
     cvMini.addEventListener('click', e => {
       const r = cvMini.getBoundingClientRect();
       const mx = e.clientX - r.left;
       let best = -1, bd = 999;
-      miniHits.forEach(h => { const d = Math.abs(mx - h.px); if (d < bd && d < 26) { bd = d; best = h.idx; } });
+      miniHits.forEach(h => { const d = Math.abs(mx - h.px); if (d < bd && d < 34) { bd = d; best = h.idx; } });
       if (best >= 0) { app.selIdx = best; drawMiniMap(); }
     });
 
@@ -835,8 +1053,11 @@
       const lay = LAYOUTS[app.facade];
       if (app.selIdx >= lay.posts.length) app.selIdx = 0;
 
-      const baseScale = Math.min(W / (lay.scrW * 1.24), H / 6700);
-      const scene = create3DScene(W, H, camWall, lay.scrW / 2, 2400, 50, baseScale);
+      const isMob = W < 768;
+      const baseScale = isMob
+        ? Math.min(W / (lay.scrW * 1.12), H / 6400)
+        : Math.min(W / (lay.scrW * 1.24), H / 6700);
+      const scene = create3DScene(W, H, camWall, lay.scrW / 2, isMob ? 2350 : 2400, 50, baseScale);
       const st = app.step;
 
       // 1. Concrete Foundation Plinth + Pink XPS Insulation (just like site photos!)
@@ -967,8 +1188,9 @@
 
     // ==================== VIEW 2: ULTRA-DETAILED 3D NODE CLOSE-UP ====================
     function renderNode3D(W, H) {
-      const baseScale = Math.min(W, H) / 860;
-      const scene = create3DScene(W, H, camNode, 0, 0, 140, baseScale);
+      const isMob = W < 760;
+      const baseScale = isMob ? Math.min(W * 0.90, H * 0.50) / 760 : Math.min(W, H) / 860;
+      const scene = create3DScene(W, H, camNode, 0, isMob ? -20 : 0, 140, baseScale);
       const ex = app.nodeExplode * 135;
 
       // 1. Column K-1 (200x200x5) + Frieze Lower Chord (+3.400)
@@ -1029,28 +1251,40 @@
       const fg = isLight ? '#0f172a' : '#f8fafc';
       const bgPin = isLight ? 'rgba(255,255,255,0.92)' : 'rgba(15,23,42,0.88)';
 
-      function pin(x, y, z, tx, ty, txt, col) {
+      function pin(x, y, z, tx, ty, txt, col, forceAlign = null) {
         const pt = scene.proj(x, y, z);
         ctx.strokeStyle = col; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(pt.px, pt.py); ctx.lineTo(tx, ty); ctx.stroke();
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pt.px, pt.py, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '600 11.5px system-ui, sans-serif';
-        const tw = ctx.measureText(txt).width + 16;
-        const rx = tx > W * 0.5 ? tx : tx - tw;
+        ctx.font = isMob ? '600 10.5px system-ui, sans-serif' : '600 11.5px system-ui, sans-serif';
+        const tw = ctx.measureText(txt).width + (isMob ? 12 : 16);
+        let rx = forceAlign === 'left' ? tx : forceAlign === 'right' ? tx - tw : (tx > W * 0.5 ? tx : tx - tw);
+        rx = Math.max(8, Math.min(W - tw - 8, rx));
         ctx.fillStyle = bgPin;
-        ctx.beginPath(); ctx.roundRect(rx, ty - 13, tw, 24, 7); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(rx, ty - 12, tw, 22, 6); ctx.fill();
         ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, rx + 8, ty + 3);
+        ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, rx + (isMob ? 6 : 8), ty + 3);
       }
 
-      const rightX = Math.min(W - 290, W * 0.68);
-      const leftX = Math.max(260, W * 0.30);
-      pin(0, 260, -80 + zCol, leftX, 118, '1. Колонна К-1 (200×200×5) + пояс +3.400', '#38bdf8');
-      pin(0, 50, 175 + zBr, leftX, 162, '2. Закладная ЗД-1: труба 100×100×5 (выпуск 60 мм)', '#ef4444');
-      pin(-54, 0, 240 + zChk, leftX, 206, '3. Боковые щёки 140×60×6 (выравнивание по лазеру)', '#f97316');
-      pin(0, -180, 280 + zPost, rightX, H - 180, '4. Вертикальный столб 100×100×4', '#3b82f6');
-      pin(160, 40, zCh0 + 35, rightX, H - 136, '5. Швеллер 14П (стенкой вперёд) + болты М10', '#14b8a6');
-      if (app.nodeCab) pin(140, -90, zCb0 + 100, rightX, H - 92, '6. Стальные LED-кабинеты 960×960 (IP65)', '#8b5cf6');
+      if (isMob) {
+        const yTop = H < 680 ? 132 : 146;
+        const yBot = H - (H < 680 ? 132 : 144);
+        pin(0, 260, -80 + zCol, 12, yTop, '1. К-1 + пояс +3.400', '#38bdf8', 'left');
+        pin(0, 50, 175 + zBr, 12, yTop + 28, '2. ЗД-1 (100×100, +60 мм)', '#ef4444', 'left');
+        pin(-54, 0, 240 + zChk, W - 12, yTop + 14, '3. Щёки 140×60', '#f97316', 'right');
+        pin(0, -180, 280 + zPost, 12, yBot - 28, '4. Столб 100×100×4', '#3b82f6', 'left');
+        pin(160, 40, zCh0 + 35, 12, yBot, '5. Швеллер 14П + М10', '#14b8a6', 'left');
+        if (app.nodeCab) pin(140, -90, zCb0 + 100, W - 12, yBot - 14, '6. Кабинеты 960×960', '#8b5cf6', 'right');
+      } else {
+        const rightX = Math.min(W - 290, W * 0.68);
+        const leftX = Math.max(260, W * 0.30);
+        pin(0, 260, -80 + zCol, leftX, 118, '1. Колонна К-1 (200×200×5) + пояс +3.400', '#38bdf8');
+        pin(0, 50, 175 + zBr, leftX, 162, '2. Закладная ЗД-1: труба 100×100×5 (выпуск 60 мм)', '#ef4444');
+        pin(-54, 0, 240 + zChk, leftX, 206, '3. Боковые щёки 140×60×6 (выравнивание по лазеру)', '#f97316');
+        pin(0, -180, 280 + zPost, rightX, H - 180, '4. Вертикальный столб 100×100×4', '#3b82f6');
+        pin(160, 40, zCh0 + 35, rightX, H - 136, '5. Швеллер 14П (стенкой вперёд) + болты М10', '#14b8a6');
+        if (app.nodeCab) pin(140, -90, zCb0 + 100, rightX, H - 92, '6. Стальные LED-кабинеты 960×960 (IP65)', '#8b5cf6');
+      }
     }
 
     // ==================== VIEW 3: PURE ARCHITECTURAL 2D CAD ====================
@@ -1062,9 +1296,10 @@
       const lay = LAYOUTS[app.facade];
 
       if (app.cadMode === 'full') {
-        const sc = Math.min((W - 150) / lay.totalW, (H - 250) / 6500) * cam2D.zoom;
+        const isMob = W < 640;
+        const sc = Math.min((W - (isMob ? 36 : 150)) / lay.totalW, (H - (isMob ? 230 : 250)) / 6500) * cam2D.zoom;
         const ox = (W - lay.totalW * sc) / 2 + cam2D.panX;
-        const oy = H * 0.67 + cam2D.panY;
+        const oy = (isMob ? H * 0.60 : H * 0.67) + cam2D.panY;
         const X = mm => ox + mm * sc, Y = mm => oy - mm * sc;
 
         // Ground 0.000
@@ -1073,8 +1308,9 @@
 
         // Elevation lines
         [0, 3400, 5750, 6000].forEach(el => {
-          ctx.fillStyle = muted; ctx.font = '600 10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
-          ctx.fillText(el === 0 ? '0.000' : `+${(el / 1000).toFixed(3)}`, X(-350), Y(el) + 3);
+          ctx.fillStyle = muted; ctx.font = isMob ? '600 9px ui-monospace, monospace' : '600 10.5px ui-monospace, monospace';
+          ctx.textAlign = isMob ? 'left' : 'right';
+          ctx.fillText(el === 0 ? '0.000' : `+${(el / 1000).toFixed(3)}`, isMob ? Math.max(8, X(0) + 4) : X(-350), Y(el) + (isMob ? -4 : 3));
         });
 
         // AR Layer
@@ -1167,13 +1403,17 @@
         }
       } else {
         // ZOOMED NICHE BLUEPRINT
-        const sc = Math.min((W - 220) / lay.nicheW, (H - 260) / lay.nicheH) * cam2D.zoom;
+        const isMob = W < 640;
+        const sc = Math.min((W - (isMob ? 32 : 220)) / lay.nicheW, (H - (isMob ? 240 : 260)) / lay.nicheH) * cam2D.zoom;
         const dW = lay.nicheW * sc, dH = lay.nicheH * sc;
-        const xN = (W - dW) / 2 + cam2D.panX, yN = (H - dH) / 2 - 10 + cam2D.panY;
+        const xN = (W - dW) / 2 + cam2D.panX, yN = (H - dH) / 2 - (isMob ? 4 : 10) + cam2D.panY;
         const xS = xN + 100 * sc, yS = yN + 100 * sc, wS = lay.scrW * sc, hS = lay.scrH * sc;
 
-        ctx.fillStyle = '#06b6d4'; ctx.font = '700 13px ui-monospace, monospace'; ctx.textAlign = 'center';
-        ctx.fillText(`ЧИСТАЯ НИША: ${lay.nicheW} × ${lay.nicheH} мм (Экран ${lay.scrW}×${lay.scrH} + 100 мм контур)`, xN + dW / 2, yN - 22);
+        ctx.fillStyle = '#06b6d4'; ctx.font = isMob ? '700 10.5px ui-monospace, monospace' : '700 13px ui-monospace, monospace'; ctx.textAlign = 'center';
+        const titleTxt = isMob
+          ? `НИША ${lay.nicheW}×${lay.nicheH} · ЭКРАН ${lay.scrW}×${lay.scrH}`
+          : `ЧИСТАЯ НИША: ${lay.nicheW} × ${lay.nicheH} мм (Экран ${lay.scrW}×${lay.scrH} + 100 мм контур)`;
+        ctx.fillText(titleTxt, xN + dW / 2, yN - (isMob ? 18 : 22));
 
         ctx.fillStyle = 'rgba(6,182,212,0.14)'; ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.4;
         ctx.fillRect(xN, yN, dW, dH); ctx.strokeRect(xN, yN, dW, dH);
@@ -1225,13 +1465,13 @@
         }
 
         // Dimensions below niche
-        const yD = yN + dH + 26;
+        const yD = yN + dH + (isMob ? 20 : 26);
         function dim(x1, x2, lbl) {
           ctx.strokeStyle = muted; ctx.lineWidth = 1.1;
           ctx.beginPath(); ctx.moveTo(x1, yD); ctx.lineTo(x2, yD);
           ctx.moveTo(x1, yD - 4); ctx.lineTo(x1, yD + 4); ctx.moveTo(x2, yD - 4); ctx.lineTo(x2, yD + 4); ctx.stroke();
-          ctx.fillStyle = fg; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
-          ctx.fillText(lbl, (x1 + x2) / 2, yD + 16);
+          ctx.fillStyle = fg; ctx.font = isMob ? '700 9px ui-monospace, monospace' : '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(lbl, (x1 + x2) / 2, yD + (isMob ? 13 : 16));
         }
         dim(xN, xS + lay.posts[0].x * sc, `${lay.posts[0].x + 100}`);
         for (let i = 0; i < lay.posts.length - 1; i++) dim(xS + lay.posts[i].x * sc, xS + lay.posts[i + 1].x * sc, `${lay.posts[i + 1].x - lay.posts[i].x}`);
